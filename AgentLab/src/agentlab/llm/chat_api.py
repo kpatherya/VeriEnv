@@ -287,7 +287,7 @@ class ChatModel(AbstractChatModel):
         self.error_types = []
 
         completion = None
-        e = None
+        last_error = None
         for itr in range(self.max_retry):
             self.retries += 1
             temperature = temperature if temperature is not None else self.temperature
@@ -306,26 +306,61 @@ class ChatModel(AbstractChatModel):
                         "The completion object does not contain usage information. This is likely a bug in the OpenRouter API."
                     )
 
+                input_tokens = completion.usage.prompt_tokens
+                output_tokens = completion.usage.completion_tokens
+                cost = input_tokens * self.input_cost + output_tokens * self.output_cost
+                if hasattr(tracking.TRACKER, "instance") and isinstance(
+                    tracking.TRACKER.instance, tracking.LLMTracker
+                ):
+                    tracking.TRACKER.instance(input_tokens, output_tokens, cost)
+
+                invalid_choices = [
+                    choice
+                    for choice in completion.choices
+                    if not isinstance(choice.message.content, str)
+                    or not choice.message.content.strip()
+                ]
+                if not completion.choices or invalid_choices:
+                    details = getattr(completion.usage, "completion_tokens_details", None)
+                    finish_reasons = [choice.finish_reason for choice in invalid_choices]
+                    native_finish_reasons = [
+                        getattr(choice, "native_finish_reason", None) for choice in invalid_choices
+                    ]
+                    has_reasoning = any(
+                        getattr(choice.message, "reasoning", None)
+                        or getattr(choice.message, "reasoning_content", None)
+                        or getattr(choice.message, "reasoning_details", None)
+                        for choice in invalid_choices
+                    )
+                    has_tool_calls = any(
+                        getattr(choice.message, "tool_calls", None) for choice in invalid_choices
+                    )
+                    last_error = (
+                        f"Empty or non-text completion from model {self.model_name} "
+                        f"(id={getattr(completion, 'id', None)}, "
+                        f"provider={getattr(completion, 'provider', None)}, "
+                        f"finish_reasons={finish_reasons}, "
+                        f"native_finish_reasons={native_finish_reasons}, "
+                        f"prompt_tokens={input_tokens}, completion_tokens={output_tokens}, "
+                        f"reasoning_tokens={getattr(details, 'reasoning_tokens', None)}, "
+                        f"max_completion_tokens={self.max_tokens}, "
+                        f"has_reasoning={has_reasoning}, has_tool_calls={has_tool_calls})"
+                    )
+                    logging.warning("%s; attempt %s/%s", last_error, itr + 1, self.max_retry)
+                    self.error_types.append(last_error)
+                    continue
+
                 self.success = True
                 break
             except openai.OpenAIError as e:
-                error_type = handle_error(e, itr, self.min_retry_wait_time, self.max_retry)
-                self.error_types.append(error_type)
+                last_error = handle_error(e, itr, self.min_retry_wait_time, self.max_retry)
+                self.error_types.append(last_error)
 
-        if not completion:
+        if not self.success:
             raise RetryError(
                 f"Failed to get a response from the API after {self.max_retry} retries\n"
-                f"Last error: {error_type}"
+                f"Last error: {last_error}"
             )
-
-        input_tokens = completion.usage.prompt_tokens
-        output_tokens = completion.usage.completion_tokens
-        cost = input_tokens * self.input_cost + output_tokens * self.output_cost
-
-        if hasattr(tracking.TRACKER, "instance") and isinstance(
-            tracking.TRACKER.instance, tracking.LLMTracker
-        ):
-            tracking.TRACKER.instance(input_tokens, output_tokens, cost)
 
         if n_samples == 1:
             res = AIMessage(completion.choices[0].message.content)

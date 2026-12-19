@@ -32,7 +32,8 @@ Options:
   --jobs, -j <n>          Number of parallel jobs (default: $DEFAULT_JOBS)
   --repeats, -r <n>       Repeat each task N times (default: $DEFAULT_REPEATS)
   --vllm-url <url>        vLLM API URL (default: $DEFAULT_VLLM_URL)
-  --no-stop               Don't stop the website server after experiment
+  --no-stop               Compatibility option (servers are managed separately)
+  --max-tasks <n>         Run only the first N valid tasks (default: all)
   --headless              Run browser in headless mode (default: true)
   --no-headless           Run browser with visible UI
   --list-models           List available models
@@ -42,7 +43,7 @@ Options:
 Environment:
   AGENTLAB_EXP_ROOT       Results directory (default: $RESULTS_DIR)
   VLLM_API_URL            vLLM API URL (overridden by --vllm-url)
-  OPENROUTER_API_KEY      API key for OpenRouter models (loaded from .env)
+  OPENROUTER_API_KEY      API key for OpenRouter models (loaded from .env or .keys)
 
 Examples:
   $(basename "$0") --site allrecipes
@@ -50,6 +51,9 @@ Examples:
   $(basename "$0") --site babycenter --jobs 2 --repeats 3
   $(basename "$0") --site accuweather --no-headless
   $(basename "$0") --site apartments --model vllm/qwen3-4b --vllm-url http://localhost:8008/v1
+
+Start the website servers separately before running an experiment. This script
+does not start or stop them.
 
 EOF
     exit 0
@@ -59,7 +63,7 @@ EOF
 list_models() {
     cat <<EOF
 Available models (via OpenRouter):
-  openrouter/qwen/qwen3-8b                      (default, cheap)
+  openrouter/qwen/qwen3.7-plus
   openrouter/meta-llama/llama-3.1-8b-instruct   (fast, good quality)
   openrouter/meta-llama/llama-3.1-70b-instruct  (high quality)
   openrouter/meta-llama/llama-3.1-405b-instruct (best quality, expensive)
@@ -95,6 +99,7 @@ REPEATS="$DEFAULT_REPEATS"
 VLLM_URL="$DEFAULT_VLLM_URL"
 NO_STOP=""
 HEADLESS="--headless"
+MAX_TASKS=()
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -121,6 +126,10 @@ while [[ $# -gt 0 ]]; do
         --no-stop)
             NO_STOP="--no-stop"
             shift
+            ;;
+        --max-tasks)
+            MAX_TASKS=(--max-tasks "$2")
+            shift 2
             ;;
         --headless)
             HEADLESS="--headless"
@@ -215,10 +224,12 @@ python "${SCRIPT_DIR}/AgentLab/experiments/run_verienv.py" \
     --jobs "$JOBS" \
     --n-repeats "$REPEATS" \
     $HEADLESS \
-    $NO_STOP
+    $NO_STOP \
+    "${MAX_TASKS[@]}"
 
 # Find the most recent experiment directory
-LATEST_STUDY=$(ls -td "${RESULTS_DIR}"/*"${SITE}"* 2>/dev/null | head -n1)
+BENCHMARK_SLUG=$(python -c 'import sys; from slugify import slugify; print(slugify("verienv_" + sys.argv[1], allow_unicode=True))' "$SITE")
+LATEST_STUDY=$(ls -td "${RESULTS_DIR}"/*"${BENCHMARK_SLUG}"* 2>/dev/null | head -n1)
 
 if [[ -n "$LATEST_STUDY" && -d "$LATEST_STUDY" ]]; then
     echo ""

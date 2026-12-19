@@ -632,7 +632,7 @@ class ExpArgs:
         }
         
         # Parse task name and load task info
-        match = re.match(r"verienv\.(\w+)\.(\d+)", self.env_args.task_name)
+        match = re.fullmatch(r"verienv\.(.+)\.(\d+)", self.env_args.task_name)
         if match:
             site, idx = match.group(1), int(match.group(2))
             task_file = clone_root / "websites" / site / "task_instructions.json"

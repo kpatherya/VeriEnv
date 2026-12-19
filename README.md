@@ -98,7 +98,10 @@ bash tools/run_site_with_reserved_ports.sh apartments
 
 ```bash
 # Run a single site benchmark
-bash run_verienv.sh --site apartments --model openrouter/qwen/qwen3-8b
+bash run_verienv.sh --site apartments --model openrouter/qwen/qwen3.7-plus
+
+# Try a single task before running the full benchmark (which may incur API charges)
+bash run_verienv.sh --site apartments --model openrouter/qwen/qwen3.7-plus --max-tasks 1
 
 # List available sites
 bash run_verienv.sh --list-sites
@@ -106,6 +109,19 @@ bash run_verienv.sh --list-sites
 # List available models
 bash run_verienv.sh --list-models
 ```
+
+Set `OPENROUTER_API_KEY` in the environment or the repository's `.env` or `.keys` file
+for OpenRouter models. Start the website servers first; the experiment runner
+does not start or stop them. Experiments may modify the website's database.
+`--jobs` runs tasks concurrently against the same website state.
+The runner reads assignments from `.keys` without executing shell commands.
+
+If a model returns empty text, the runner logs its generation ID, finish reason,
+token counts, and reasoning/tool-call presence, then retries up to the configured
+limit. Retries may incur additional API charges. Check the experiment log for
+these diagnostics; a `length` finish reason can indicate an exhausted output budget.
+The OpenRouter Qwen 3.7 Plus configuration allows up to 8,192 output tokens,
+including reasoning tokens; increasing the limit may increase API charges.
 
 ### 5. Reset Website State
 

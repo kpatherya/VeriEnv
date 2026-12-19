@@ -110,6 +110,7 @@ DEFAULT_HIGHLEVEL_ACTION_SET_ARGS = {
 
 def _make_verienv_site_benchmark(site: str, n_repeats: int = 1) -> Benchmark:
     import json
+    import os
     from pathlib import Path
 
     root = Path(os.getenv("CLONE_CODING_ROOT", str(Path(__file__).resolve().parents[5]))).resolve()
@@ -409,7 +410,7 @@ DEFAULT_BENCHMARKS = {
         n_repeats=n_repeats, max_tasks=max_tasks
     ),
     # VeriEnv: local websites/*/task_instructions.json
-    # Server lifecycle is handled by AgentLab/experiments/run_verienv.py (or your own runner).
+    # Start and stop website servers separately.
     # Dynamic registration happens below via _register_all_verienv_benchmarks()
 }
 

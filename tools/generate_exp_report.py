@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
 import pickle
 import re
 from pathlib import Path
@@ -38,7 +39,7 @@ def load_pickle(path: Path) -> Any:
 def extract_task_info(task_name: str, clone_root: Path) -> dict:
     """Extract task instruction and judge code from task_instructions.json."""
     # Parse task name: verienv.<site>.<idx>
-    match = re.match(r"verienv\.(\w+)\.(\d+)", task_name)
+    match = re.fullmatch(r"verienv\.(.+)\.(\d+)", task_name)
     if not match:
         return {"error": f"Could not parse task name: {task_name}"}
     

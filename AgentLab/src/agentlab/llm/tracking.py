@@ -103,7 +103,11 @@ def get_pricing_openrouter():
 
     model_metadata = response.json()
     return {
-        model["id"]: {k: float(v) for k, v in model["pricing"].items()}
+        model["id"]: {
+            k: float(v)
+            for k, v in model["pricing"].items()
+            if v is not None and not isinstance(v, (list, dict))
+        }
         for model in model_metadata["data"]
     }
 

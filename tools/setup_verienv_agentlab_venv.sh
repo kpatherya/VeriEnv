@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="${CLONE_CODING_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+ROOT="${CLONE_CODING_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 VENV_DIR="${ROOT}/.venv-verienv"
 
 # AgentLab requires Python >=3.11,<3.13. Using 3.13 often forces source builds (e.g. greenlet) and fails.

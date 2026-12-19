@@ -178,6 +178,7 @@ OSWorld/
 
 # working files
 experiments/*
+!experiments/run_verienv.py
 
 # setuptools_scm generated version file
 src/agentlab/_version.py

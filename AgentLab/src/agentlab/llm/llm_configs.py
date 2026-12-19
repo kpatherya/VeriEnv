@@ -326,6 +326,13 @@ CHAT_MODEL_ARGS_DICT = {
         max_new_tokens=2_000,
         temperature=1e-1,
     ),
+    "openrouter/qwen/qwen3.7-plus": OpenRouterModelArgs(
+        model_name="qwen/qwen3.7-plus",
+        max_total_tokens=40_000,
+        max_input_tokens=30_000,
+        max_new_tokens=8_192,
+        temperature=1e-1,
+    ),
     "openrouter/qwen/qwen3-4b:free": OpenRouterModelArgs(
         model_name="qwen/qwen3-4b:free",
         max_total_tokens=32_000,
