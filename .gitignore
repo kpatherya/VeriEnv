@@ -27,6 +27,8 @@ nohup.out
 .env.*
 .keys
 *.key
+docs
+CLAUDE.md
 
 # Databases
 *.db
