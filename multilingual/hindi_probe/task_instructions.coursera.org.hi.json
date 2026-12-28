@@ -1,0 +1,106 @@
+[
+  {
+    "instruction": "Coursera के कोर्स कैटलॉग में जाकर पता करें कि कुल कितने कोर्स उपलब्ध हैं।",
+    "python sdk tool call": "c.list_courses(limit=1)",
+    "tool call result": "{\"total\": 60}",
+    "is_valid": true,
+    "difficulty": "easy",
+    "judge_for_webagent": {
+      "eval_type": "rinfo",
+      "checks": [
+        {
+          "op": "eq",
+          "expected": "60"
+        }
+      ]
+    },
+    "source": {
+      "site": "coursera.org",
+      "task_index": 0,
+      "instruction_en": "Navigate to the Coursera course catalog and find out how many courses are available in total."
+    },
+    "translation": {
+      "lang": "hi",
+      "method": "machine-assisted (Claude), Dec 28 2026",
+      "native_speaker_reviewed": false
+    }
+  },
+  {
+    "instruction": "Coursera पर कोर्स \"Business: Self-enabling web-enabled matrices\" खोजें। यह किस भाषा में पढ़ाया जाता है?",
+    "python sdk tool call": "c.get_course('business-self-enabling-web-enabled-matrices')",
+    "tool call result": "{\"language\": \"French\"}",
+    "is_valid": true,
+    "difficulty": "easy",
+    "judge_for_webagent": {
+      "eval_type": "rinfo",
+      "checks": [
+        {
+          "op": "eq",
+          "expected": "French"
+        }
+      ]
+    },
+    "source": {
+      "site": "coursera.org",
+      "task_index": 30,
+      "instruction_en": "Look up the course \"Business: Self-enabling web-enabled matrices\" on Coursera. What language is it taught in?"
+    },
+    "translation": {
+      "lang": "hi",
+      "method": "machine-assisted (Claude), Dec 28 2026",
+      "native_speaker_reviewed": false
+    }
+  },
+  {
+    "instruction": "Coursera के संसाधनों को फ़िल्टर करके केवल लेख दिखाएँ। कुल कितने लेख हैं?",
+    "python sdk tool call": "c.list_resources(kind='article', limit=1)",
+    "tool call result": "{\"total\": 3}",
+    "is_valid": true,
+    "difficulty": "medium",
+    "judge_for_webagent": {
+      "eval_type": "rinfo",
+      "checks": [
+        {
+          "op": "eq",
+          "expected": "3"
+        }
+      ]
+    },
+    "source": {
+      "site": "coursera.org",
+      "task_index": 250,
+      "instruction_en": "Filter Coursera resources to show only articles. How many are there?"
+    },
+    "translation": {
+      "lang": "hi",
+      "method": "machine-assisted (Claude), Dec 28 2026",
+      "native_speaker_reviewed": false
+    }
+  },
+  {
+    "instruction": "Coursera पर कोर्स \"Data Science: Cross-group incremental software\" का कठिनाई स्तर क्या है?",
+    "python sdk tool call": "c.get_course('data-science-cross-group-incremental-software')",
+    "tool call result": "{\"level\": \"Intermediate\"}",
+    "is_valid": true,
+    "difficulty": "easy",
+    "judge_for_webagent": {
+      "eval_type": "rinfo",
+      "checks": [
+        {
+          "op": "eq",
+          "expected": "Intermediate"
+        }
+      ]
+    },
+    "source": {
+      "site": "coursera.org",
+      "task_index": 450,
+      "instruction_en": "What difficulty level is the course \"Data Science: Cross-group incremental software\" on Coursera?"
+    },
+    "translation": {
+      "lang": "hi",
+      "method": "machine-assisted (Claude), Dec 28 2026",
+      "native_speaker_reviewed": false
+    }
+  }
+]
