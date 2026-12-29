@@ -1,0 +1,10 @@
+[project]
+name = "gharkhoj-sdk"
+version = "1.0.0"
+description = "Python SDK for the GharKhoj benchmark website (VeriEnv multilingual)"
+requires-python = ">=3.10"
+dependencies = ["httpx>=0.27"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

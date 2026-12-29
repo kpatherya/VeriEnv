@@ -55,3 +55,6 @@ results_*/
 # Screenshots (keep screenshots/ dir for examples)
 screenshot/
 *.jpg
+
+# Reference screenshots of real sites stay local
+websites/*/reference/
