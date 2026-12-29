@@ -56,5 +56,3 @@ results_*/
 screenshot/
 *.jpg
 
-# Local Hindi probe sites (multilingual/hindi_probe/make_probe_sites.sh)
-websites/*_hi/

@@ -77,13 +77,12 @@ Verified here (no network, no installs, no model calls):
 - Oracle judge check over all 2,500 tasks, before and after the fix.
 - `python3 -I -m unittest discover -s BrowserGym/browsergym/experiments/tests/verienv`
   (12 tests: aliases, numeric ops, native digits, OR logic).
-- The Hindi answer-form probe below.
 
 Not yet run: website servers, the SDK replay of gold answers against a freshly seeded
 database, and any browser agent episode. Those need the project's Python and npm
 dependencies plus Playwright Chromium, and agent runs need an OpenRouter key.
 
-## Commands to run 10 tasks end to end
+## Commands to run a few tasks end to end
 
 Python 3.11 or 3.12 (not 3.13).
 
@@ -97,16 +96,17 @@ playwright install chromium
 # Start one site (backend seeds a deterministic DB, frontend via npm)
 (cd websites/coursera.org && bash start_servers.sh)
 
-# 5 English tasks, then the same site in Hindi (see multilingual/hindi_probe)
+# 5 English tasks
 bash run_verienv.sh --site coursera.org --model openrouter/qwen/qwen3.7-plus --max-tasks 5
-bash multilingual/hindi_probe/make_probe_sites.sh
-bash run_verienv.sh --site coursera_hi --model openrouter/qwen/qwen3.7-plus --max-tasks 4
 ```
 
-Each episode is capped at 30 steps, so 10 tasks is at most about 300 model calls. Where a
+Each episode is capped at 30 steps, so 5 tasks is at most about 150 model calls. Where a
 task scores 0, open its `report.json`: the last step's `task_info.details.failure_reason`
 names the failed check. `Unsupported operation` there means the evaluator, not the agent, failed.
 
-## Hindi probe
+## Note for multilingual use
 
-See `multilingual/hindi_probe/README.md`.
+The digit fix is the only multilingual change here. In a 10-answer check, correct answers
+written with Hindi values (कॉन्डो for "condo", चौबीस for "24", a name written in
+Devanagari) still scored 0 of 10. Matching those needs per-language rules or answer
+aliases, which belong with the multilingual benchmark rather than this fix.
