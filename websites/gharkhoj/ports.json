@@ -1,0 +1,8 @@
+{
+  "ports": {
+    "BACKEND_PORT": 12601,
+    "FRONTEND_PORT": 12600
+  },
+  "site": "gharkhoj",
+  "version": 1
+}
