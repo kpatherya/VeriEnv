@@ -4,12 +4,26 @@ import ast
 import difflib
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Union
 
 
 def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", s.strip())
+
+
+def _ascii_digits(s: str) -> str:
+    """Map any Unicode decimal digit (e.g. Devanagari '१५', Bengali '১৫') to ASCII.
+
+    Answers in Hindi, Bengali, Arabic, etc. often use native numerals; without this,
+    a correct answer such as "१५" fails a check expecting "15". ASCII text is unchanged.
+    """
+    if s.isascii():
+        return s
+    return "".join(
+        str(unicodedata.decimal(ch)) if ch.isdecimal() and not ch.isascii() else ch for ch in s
+    )
 
 
 @dataclass(frozen=True)
@@ -153,8 +167,11 @@ def _coerce_str(x: Any) -> str:
     if x is None:
         return ""
     if isinstance(x, str):
-        return _strip_wrapping_quotes(x)
-    return _strip_wrapping_quotes(str(x))
+        return _ascii_digits(_strip_wrapping_quotes(x))
+    if isinstance(x, (list, dict)):
+        # json.dumps keeps non-ASCII text readable and gives stable quoting.
+        return _ascii_digits(_strip_wrapping_quotes(json.dumps(x, ensure_ascii=False)))
+    return _ascii_digits(_strip_wrapping_quotes(str(x)))
 
 
 def _coerce_list(x: Any) -> list[Any]:
@@ -186,6 +203,9 @@ def exact_match(target: Any, expected: Any) -> bool:
         if isinstance(t, list) and isinstance(expected, list):
             return [str(x).lower().strip() for x in t] == [str(x).lower().strip() for x in expected]
         return t == expected
+    if isinstance(target, dict) and len(target) == 1:
+        # A one-field JSON answer such as {"total": 60} is compared by its value.
+        target = next(iter(target.values()))
     return _norm(_coerce_str(target)).lower() == _norm(_coerce_str(expected)).lower()
 
 
@@ -209,12 +229,52 @@ def must_include_all(target: Any, needles: Iterable[Any]) -> bool:
     return all(_coerce_str(n).lower() in t for n in needles)
 
 
+_NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def _first_number(x: Any) -> float | None:
+    m = _NUM_RE.search(_coerce_str(x).replace(",", ""))
+    return float(m.group()) if m else None
+
+
+def _numeric_cmp(op):
+    def _cmp(target: Any, expected: Any) -> bool:
+        t, e = _first_number(target), _first_number(expected)
+        if t is None or e is None:
+            return False
+        return op(t, e)
+
+    return _cmp
+
+
 _FUNC_MAP = {
     "exact_match": exact_match,
     "must_include": must_include,
     "fuzzy_match": fuzzy_match,
     "must_include_all": must_include_all,
+    "geq": _numeric_cmp(lambda t, e: t >= e),
+    "leq": _numeric_cmp(lambda t, e: t <= e),
+    "gt": _numeric_cmp(lambda t, e: t > e),
+    "lt": _numeric_cmp(lambda t, e: t < e),
 }
+
+# Operator names used in the shipped task files (coursera.org and discogs use "eq" and
+# "includes", weather uses "contains" and "check_include"). Without these aliases every
+# check on those sites failed with "Unsupported operation", so no agent could score > 0.
+_OP_ALIASES = {
+    "eq": "exact_match",
+    "equals": "exact_match",
+    "contains": "must_include",
+    "includes": "must_include",
+    "check_include": "must_include",
+    "include": "must_include",
+}
+
+
+def _resolve_op(op: str | None) -> str | None:
+    if op is None:
+        return None
+    return _OP_ALIASES.get(op, op)
 
 
 def _extract_by_path(obj: Any, path: str) -> Any:
@@ -252,7 +312,7 @@ def _eval_dict_check(
     - {"op": "must_include", "expected": "keyword"}  (no path = use full answer)
     """
     # Get operation: prefer "op" over "fn"
-    op = check.get("op") or check.get("fn")
+    op = _resolve_op(check.get("op") or check.get("fn"))
     if not op:
         return False, f"Missing 'op' in check: {check}"
     
@@ -307,7 +367,7 @@ def _eval_string_check(
     if not m:
         return False, c, f"Unsupported check syntax: {c}"
 
-    fn = m.group(1)
+    fn = _resolve_op(m.group(1))
     args_str = m.group(2)
     if fn not in _FUNC_MAP:
         return False, c, f"Unsupported check function: {fn}"

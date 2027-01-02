@@ -250,6 +250,7 @@ class VeriEnvTask(AbstractBrowserTask):
             answer_obj=answer_obj,
             ctx=ctx,
             parse_mode=judge.parse_mode,
+            check_logic=judge.check_logic,
         )
 
     def _extract_browser_context(self, page: playwright.sync_api.Page) -> dict[str, Any]:
